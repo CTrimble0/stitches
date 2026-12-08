@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en" data-pal="denim">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stitch Spacer</title>
+<meta name="claude:search" content="A knitting calculator that spreads increases or decreases evenly across a row or round. Enter the stitches you have and need, choose flat or in the round, and follow a grid of tappable stitch squares grouped into small chunks, with confetti and balloons when the round is done. Choice of colour schemes. Also known as an increase evenly or decrease evenly calculator.">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1f5f8b">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700&family=Nunito+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, glanceable — read between stitches with needles in hand
+   IDEA: a knitting chart; every square is one stitch
+   PICTURE: the chart grid itself, chunked into memorable blocks
+   COLOUR and TYPE: one yarn colour per scheme, a warm increase colour, a contrasting decrease colour; Rubik + Nunito Sans
+   LAYOUT: compact inputs, one-line result, short pattern, then the chart */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121418);--ink:light-dark(#191b20,#eef0f4);--soft:light-dark(#646b78,#9aa3b0);--card:light-dark(#f2f4f7,#1c2027);--line:light-dark(#dde2e8,#2d333c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+[data-pal=denim]{--band:light-dark(#1f5f8b,#173a55);--yarn:light-dark(#1f5f8b,#6fb0de);--inc:light-dark(#c98200,#f5b52a);--dec:light-dark(#c8372d,#f0675b)}
+[data-pal=heather]{--band:light-dark(#6b3f69,#3d2440);--yarn:light-dark(#6b3f69,#d39ad0);--inc:light-dark(#b87300,#f2b33d);--dec:light-dark(#b02c3a,#f06b78)}
+[data-pal=moss]{--band:light-dark(#3f6b3a,#24402a);--yarn:light-dark(#3f6b3a,#8fc48a);--inc:light-dark(#bf6400,#f0a24a);--dec:light-dark(#a3283a,#ec6d6d)}
+[data-pal=berry]{--band:light-dark(#a8355a,#561d30);--yarn:light-dark(#a8355a,#f08aa6);--inc:light-dark(#0f7d78,#5fd0c8);--dec:light-dark(#4f3fb0,#a99cf5)}
+[data-pal=sunset]{--band:light-dark(#b8481f,#5a2414);--yarn:light-dark(#b8481f,#ff9b73);--inc:light-dark(#1d6aa3,#7cc0f0);--dec:light-dark(#6b2e8a,#c993e6)}
+[data-pal=ink]{--band:light-dark(#16181c,#000);--yarn:light-dark(#16181c,#fff);--inc:light-dark(#0063c2,#5fb3ff);--dec:light-dark(#c8102e,#ff5a6e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:900px;margin:0 auto;padding:0 max(4vw,12px)}
+button,input{font:inherit}button{cursor:pointer}:focus-visible{outline:3px solid var(--inc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="v" viewBox="0 0 20 24"><path d="M10 22C6 18 2.5 12 3 4c3 .5 6 5 7 10z" fill="currentColor"/><path d="M10 22c4-4 7.5-10 7-18-3 .5-6 5-7 10z" fill="currentColor" opacity=".75"/></symbol>
+</defs></svg>
+
+<style>
+.top{background:var(--band);color:#fff;padding:14px 0 16px}
+.th{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+h1{font:700 22px/1.1 Rubik,sans-serif;margin:0}
+.menu{width:44px;height:44px;border:0;background:none;color:#fff;padding:8px;margin-right:-8px}.menu svg{width:100%;height:100%}
+.pals{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}.pals[hidden]{display:none}.pal{width:36px!important;height:36px!important}
+.pal{width:30px;height:30px;border-radius:50%;border:2px solid rgba(255,255,255,.5);padding:0;background:conic-gradient(var(--sw1) 0 50%,var(--sw2) 0 75%,var(--sw3) 0)}
+.pal[aria-pressed=true]{border-color:#fff;box-shadow:0 0 0 2px var(--band),0 0 0 4px #fff}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) auto;gap:8px;align-items:end}
+.form label{display:block;font-size:13px;font-weight:700;opacity:.85;margin-bottom:2px}
+.form input::-webkit-inner-spin-button,.form input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}.form input{-moz-appearance:textfield;appearance:textfield;width:100%;height:50px;border-radius:10px;border:0;padding:0 12px;font:700 22px Rubik,sans-serif;background:#fff;color:#191b20}
+.seg{display:flex;background:rgba(255,255,255,.15);border-radius:10px;padding:3px;height:50px}
+.count #haveBox{display:none}.count #needBox{grid-column:1/3}.a.num{font-size:17px}
+.seg button{flex:1;border:0;background:none;color:inherit;padding:0 12px;border-radius:8px;font-weight:700;white-space:nowrap}
+.seg button[aria-pressed=true]{background:#fff;color:#191b20}
+@media(max-width:560px){.form{grid-template-columns:repeat(2,minmax(0,1fr))}.seg{grid-column:1/-1}}
+</style>
+<header class="top"><div class="wrap">
+<div class="th"><h1>Stitch spacer</h1><button class="menu" id="menu" type="button" aria-label="Colours" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+<div class="pals" id="pals" role="group" aria-label="Colour scheme" hidden></div>
+<form class="form" id="f" autocomplete="off">
+<div id="haveBox"><label for="have">Have</label><input id="have" type="number" inputmode="numeric" min="1" max="2000" value="52"></div>
+<div id="needBox"><label for="need" id="needLab">Need</label><input id="need" type="number" inputmode="numeric" min="1" max="4000" value="72"></div>
+<div class="seg" role="group" aria-label="Knitting style"><button type="button" id="mRound" aria-pressed="true">Round</button><button type="button" id="mFlat" aria-pressed="false">Flat</button><button type="button" id="mCount" aria-pressed="false">Count</button></div>
+</form>
+</div></header>
+
+<style>
+.res{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;padding:14px 0 8px}
+.big{font:700 clamp(34px,9vw,48px)/1 Rubik,sans-serif;white-space:nowrap}.big b{color:var(--yarn)}
+.chg{font:700 20px Rubik,sans-serif;white-space:nowrap}.chg.inc{color:var(--inc)}.chg.dec{color:var(--dec)}
+.sum{color:var(--soft);font-size:15px;white-space:nowrap}
+.pat{display:flex;gap:10px;align-items:center;background:var(--card);border-radius:12px;padding:10px 12px}
+.instr{flex:1;margin:0;font:500 16px/1.5 Rubik,sans-serif}
+.instr .i{color:var(--inc);font-weight:700}.instr .d{color:var(--dec);font-weight:700}
+.copy{flex:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:9px;min-height:44px;padding:0 12px;font-size:14px;font-weight:700}
+.warn{background:var(--card);border-radius:12px;padding:12px 14px}
+</style>
+<section class="wrap" aria-live="polite">
+<div class="res"><div class="big" id="bigNum"></div><div class="chg" id="chg"></div><div class="sum" id="sum"></div></div>
+<div id="warn"></div>
+<div class="pat" id="pat"><p class="instr" id="instr"></p><button class="copy" id="copy" type="button">Copy</button></div>
+</section>
+
+<style>
+.bar{position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0 8px;margin-top:6px}
+.bh{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tally{flex:1;display:flex;gap:4px 16px;flex-wrap:wrap;font:500 15px Rubik,sans-serif;color:var(--soft)}
+.tally b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
+.reset{border:0;background:none;color:var(--yarn);font-weight:700;min-height:44px;padding:0 4px}
+.pb{height:6px;border-radius:3px;background:var(--card);overflow:hidden;margin-top:6px}.pb i{display:block;height:100%;background:var(--yarn);width:0;transition:width .25s}
+.chunks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px;padding-bottom:40px}
+.st{border:2px solid var(--line);border-radius:12px;padding:8px}
+.st.next{border-color:var(--yarn)}
+.ch{display:flex;align-items:center;gap:8px;margin:0 0 6px 2px}
+.ctag{flex:1;font:500 14px Rubik,sans-serif;color:var(--soft)}
+.cnt{font:500 14px Rubik,sans-serif;color:var(--soft);white-space:nowrap}.cnt b{color:var(--ink)}
+.tick{width:34px;height:34px;border-radius:8px;border:2px solid var(--yarn);background:var(--bg);color:#fff;padding:0;display:grid;place-items:center;position:relative}
+.tick::before{content:"";position:absolute;inset:-6px}
+.tick svg{width:18px;height:18px;opacity:0}
+.st.done .tick{background:var(--yarn)}.st.done .tick svg{opacity:1}
+.grid{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:4px}
+.a{height:46px;border:0;border-radius:8px;background:var(--card);color:var(--ink);display:grid;place-items:center;padding:0;font:700 18px Rubik,sans-serif;transition:opacity .15s}
+.a svg{width:18px;height:22px}
+
+.a.inc{color:var(--inc);background:color-mix(in srgb,var(--inc) 16%,var(--bg))}
+.a.dec{color:var(--dec);background:color-mix(in srgb,var(--dec) 16%,var(--bg));font-size:14px}
+.a.done{opacity:.22}
+.a.next{box-shadow:inset 0 0 0 3px var(--yarn)}
+</style>
+<section class="wrap">
+<div class="bar" id="bar"><div class="bh"><div class="tally" id="tally"></div><button class="reset" id="reset" type="button">Reset</button></div><div class="pb"><i id="pbar"></i></div></div>
+<div id="row"></div>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const PALS={denim:['#1f5f8b','#f5b52a','#f0675b'],heather:['#6b3f69','#f2b33d','#f06b78'],moss:['#3f6b3a','#f0a24a','#ec6d6d'],berry:['#a8355a','#5fd0c8','#a99cf5'],sunset:['#b8481f','#7cc0f0','#c993e6'],ink:['#16181c','#5fb3ff','#ff5a6e']};
+let mode='round',pal='denim',upto=0,aInfo=[],cInfo=[],total=0,tN=0,tT=0,wasDone=false;
+try{const s=JSON.parse(localStorage.getItem('stitchSpacer')||'{}');if(s.h)$('have').value=s.h;if(s.n)$('need').value=s.n;if(s.m)mode=s.m;if(PALS[s.p])pal=s.p}catch(e){}
+const save=()=>{try{localStorage.setItem('stitchSpacer',JSON.stringify({h:$('have').value,n:$('need').value,m:mode,p:pal}))}catch(e){}};
+$('pals').innerHTML=Object.entries(PALS).map(([k,c])=>`<button class="pal" type="button" data-p="${k}" aria-label="${k} colours" style="--sw1:${c[0]};--sw2:${c[1]};--sw3:${c[2]}"></button>`).join('');
+function setPal(){document.documentElement.dataset.pal=pal;document.querySelectorAll('.pal').forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===pal))}
+
+function plan(N,T,m){
+  const isInc=T>N,U=Math.abs(T-N),P=isInc?N:N-2*U;
+  if(!isInc&&P<0)return{err:`That's more than half the stitches. Decrease to ${Math.ceil(N/2)} first, then to ${T}.`};
+  const e=isInc?'inc':'dec',units=[],g=[];let prev=0;
+  for(let i=0;i<U;i++){const c=Math.ceil((i+1)*P/U);g.push(c-prev);prev=c}
+  if(m==='round'){g.forEach(k=>units.push({k,e}));return{units,lead:0,isInc,U}}
+  const lead=Math.floor(g[0]/2);for(let i=0;i<U;i++)units.push({e,k:i<U-1?g[i+1]:lead});
+  return{units,lead:g[0]-lead,isInc,U};
+}
+const ab=e=>e==='inc'?'M1':'K2tog';
+function utxt(u,flat,h){const ev=h?`<span class="${u.e==='inc'?'i':'d'}">${ab(u.e)}</span>`:ab(u.e),k=u.k?`K${u.k}`:'';return(flat?[ev,k]:[k,ev]).filter(Boolean).join(', ')}
+function compress(units){
+  const keys=units.map(u=>u.k+'|'+u.e),L=units.length,segs=[];let best=null;
+  for(let p=1;p<=Math.floor(L/2)&&!best;p++){let n=1;while((n+1)*p<=L&&keys.slice(n*p,(n+1)*p).every((x,i)=>x===keys[i]))n++;if(n>=2&&L-n*p<=Math.max(1,p))best={p,n}}
+  let start=0;if(best){segs.push({from:0,len:best.p,times:best.n});start=best.p*best.n}
+  for(let i=start;i<L;){let j=i+1;if(!best)while(j<L&&keys[j]===keys[i])j++;segs.push({from:i,len:1,times:j-i});i=j}
+  return segs;
+}
+const clear=msg=>{$('chg').textContent='';$('sum').textContent='';$('warn').innerHTML=msg?`<div class="warn">${msg}</div>`:'';$('pat').hidden=true;$('row').innerHTML='';$('bar').hidden=true;total=0};
+function renderCount(T){
+  if(!(T>0)){$('bigNum').textContent='—';return clear()}
+  clear();$('bar').hidden=false;$('bigNum').innerHTML=`<b>${T}</b>`;$('sum').textContent='in groups of 10';
+  const atoms=[],chunks=[];for(let i=0;i<T;i++)atoms.push({t:'k',used:i+1,made:i+1});
+  for(let a0=0;a0<T;a0+=10)chunks.push([a0,Math.min(T,a0+10)]);
+  aInfo=atoms;cInfo=chunks;
+  const ck='<svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  $('row').innerHTML='<div class="chunks">'+chunks.map(([a0,a1],i)=>`<div class="st" data-c="${i}"><div class="ch"><span class="ctag">${a0+1}–${a1}</span><button class="tick" type="button" aria-label="Tick group">${ck}</button></div><div class="grid" style="--c:5">${atoms.slice(a0,a1).map((a,j)=>`<button class="a num" data-a="${a0+j}" data-b="${a0+j}" type="button">${a0+j+1}</button>`).join('')}</div></div>`).join('')+'</div>';
+  tN=T;tT=T;total=T;if(upto>total)upto=0;mark();
+}
+function render(){
+  const N=parseInt($('have').value,10),T=parseInt($('need').value,10),flat=mode==='flat';
+  $('mRound').setAttribute('aria-pressed',mode==='round');$('mFlat').setAttribute('aria-pressed',flat);$('mCount').setAttribute('aria-pressed',mode==='count');
+  $('f').classList.toggle('count',mode==='count');$('needLab').textContent=mode==='count'?'Stitches to count':'Need';
+  if(mode==='count')return renderCount(T);
+  if(!(N>0)||!(T>0)){$('bigNum').textContent='—';return clear()}
+  $('bigNum').innerHTML=`${N} → <b>${T}</b>`;
+  if(N===T){clear();$('sum').textContent='No change — just knit.';return}
+  const r=plan(N,T,mode);
+  if(r.err)return clear(r.err);
+  $('warn').innerHTML='';$('pat').hidden=false;$('bar').hidden=false;
+  $('chg').textContent=(r.isInc?'+':'−')+r.U;$('chg').className='chg '+(r.isInc?'inc':'dec');
+  const ks=r.units.map(u=>u.k),mn=Math.min(...ks),mx=Math.max(...ks);
+  $('sum').textContent=`${ab(r.isInc?'inc':'dec')} every ${mn===mx?mn:mn+'–'+mx} sts`;
+  const segs=compress(r.units),parts=[],plain=[];
+  if(flat&&r.lead){parts.push(`K${r.lead}`);plain.push(`K${r.lead}`)}
+  for(const s of segs){const us=r.units.slice(s.from,s.from+s.len),h=us.map(u=>utxt(u,flat,true)).join(', '),t=us.map(u=>utxt(u,flat,false)).join(', ');
+    if(s.times>1){parts.push(`[${h}] ×${s.times}`);plain.push(`[${t}] x${s.times}`)}else{parts.push(h);plain.push(t)}}
+  const mergeM=(str,m)=>str.replace(new RegExp(`${m}(?:, ${m})+`,'g'),x=>{const n=x.split(', ').length;return m.replace('M1','M'+n)});
+  $('instr').innerHTML=mergeM(parts.join(', '),'<span class="i">M1</span>');$('instr').dataset.plain=mergeM(plain.join(', '),'M1');
+  // chunks of ~10-12 stitches aligned with repeats
+  const tok=u=>flat?[{e:u.e},...(u.k?[{k:u.k}]:[])]:[...(u.k?[{k:u.k}]:[]),{e:u.e}];
+  const MAX=12,blocks=[],seg=segs[0],rep=seg.times>1&&seg.from===0?seg:null;let st=0;
+  const exp=us=>us.flatMap(tok).flatMap(t=>t.k?Array(t.k).fill('k'):[t.e]);
+  if(rep){const ru=exp(r.units.slice(0,rep.len)).length,g=Math.max(1,Math.floor(MAX/ru));
+    for(let i=0;i<rep.times;i+=g){const j=Math.min(rep.times,i+g);blocks.push({tag:j-i>1?`Repeats ${i+1}–${j} / ${rep.times}`:`Repeat ${i+1} / ${rep.times}`,as:exp(r.units.slice(i*rep.len,j*rep.len))})}
+    st=rep.len*rep.times}
+  if(st<r.units.length)blocks.push({tag:rep?'Finish':'',as:exp(r.units.slice(st))});
+  if(flat&&r.lead){const lt=Array(r.lead).fill('k');if(r.lead<=4)blocks[0].as=lt.concat(blocks[0].as);else blocks.unshift({tag:'Start',as:lt})}
+  const chunks=[];
+  for(const b of blocks){const n=b.as.length,np=Math.ceil(n/MAX);
+    const inRun=j=>j>0&&j<n&&b.as[j-1]===b.as[j];let x0=0;
+    for(let k=0;k<np;k++){let x1=k===np-1?n:Math.floor((k+1)*n/np);
+      if(inRun(x1)){let best=x1;for(let d=1;d<=4;d++){for(const c of [x1-d,x1+d]){if(c>x0&&c<n&&!inRun(c)&&c-x0<=MAX&&n-c<=MAX*(np-k-1)){best=c;break}}if(best!==x1)break}x1=best}
+      chunks.push({tag:b.tag?(np>1?`${b.tag} · ${k+1}/${np}`:b.tag):'',as:b.as.slice(x0,x1)});x0=x1}}
+  const atoms=[];let au=0,am=0;
+  chunks.forEach((c,ci)=>{if(!c.tag)c.tag=`${ci+1} / ${chunks.length}`;c.a0=atoms.length;
+    for(const t of c.as){au+=t==='k'?1:t==='dec'?2:0;am++;atoms.push({t,used:au,made:am})}
+    c.a1=atoms.length});
+  aInfo=atoms;cInfo=chunks.map(c=>[c.a0,c.a1]);
+  const colsFor=n=>{if(n<=7)return n;let best=6,bw=1e9;for(const c of [6,5,7,4,8]){const w=Math.ceil(n/c)*c-n;if(w<bw){bw=w;best=c}}return best};
+  const lab=(t,n)=>t==='k'?`K${n}`:t==='inc'?`M${n}`:n>1?`K2tog ×${n}`:'K2tog';
+  const cells=c=>{const o=[];for(let i=c.a0;i<c.a1;){let j=i+1;while(j<c.a1&&atoms[j].t===atoms[i].t)j++;const t=atoms[i].t;
+      o.push(`<button class="a${t==='k'?'':' '+t}" data-a="${i}" data-b="${j-1}" type="button">${lab(t,j-i)}</button>`);i=j}return o};
+  const ck='<svg viewBox="0 0 20 20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  $('row').innerHTML='<div class="chunks">'+chunks.map((c,i)=>`<div class="st" data-c="${i}"><div class="ch"><span class="ctag">${c.tag}</span><span class="cnt">→ <b>${atoms[c.a1-1].made}</b></span><button class="tick" type="button" aria-label="Tick whole chunk">${ck}</button></div>${(o=>`<div class="grid" style="--c:${colsFor(o.length)}">${o.join('')}</div>`)(cells(c))}</div>`).join('')+'</div>';
+  tN=N;tT=T;total=atoms.length;if(upto>total)upto=0;mark();
+}
+function mark(){
+  document.querySelectorAll('.a').forEach(b=>{const i=+b.dataset.a,j=+b.dataset.b;b.classList.toggle('done',j<upto);b.classList.toggle('next',upto>=i&&upto<=j)});
+  document.querySelectorAll('.st').forEach(b=>{const[a0,a1]=cInfo[+b.dataset.c],dn=upto>=a1;b.classList.toggle('done',dn);b.classList.toggle('next',upto>=a0&&upto<a1);b.querySelector('.tick').setAttribute('aria-pressed',dn)});
+  const c=upto?aInfo[upto-1]:{used:0,made:0};
+  $('tally').innerHTML=mode==='count'?`<span><b>${c.made}</b>/${tT} counted</span>`:`<span><b>${c.used}</b>/${tN} worked</span><span><b>${c.made}</b>/${tT} on needle</span>`;
+  $('pbar').style.width=(total?100*upto/total:0)+'%';
+  const fin=total>0&&upto>=total;if(fin&&!wasDone)party();wasDone=fin;
+}
+function party(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const cv=document.createElement('canvas');cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50';document.body.appendChild(cv);
+  const d=devicePixelRatio||1,W=cv.width=innerWidth*d,H=cv.height=innerHeight*d,x=cv.getContext('2d');
+  const tmp=document.createElement('i');document.body.appendChild(tmp);const cols=['--yarn','--inc','--dec'].map(v=>{tmp.style.color=`var(${v})`;return getComputedStyle(tmp).color}).concat(['#ffffff','#f5b52a','#6fb0de']);tmp.remove();
+  const P=[];for(const side of [0,1])for(let n=0;n<90;n++){const ang=Math.PI/4+Math.random()*Math.PI/6,sp=(7+Math.random()*6)*d;
+    P.push({x:side?W:0,y:H,vx:(side?-1:1)*Math.cos(ang)*sp,vy:-Math.sin(ang)*sp,r:Math.random()*6.28,vr:(Math.random()-.5)*.2,w:(6+Math.random()*6)*d,h:(3+Math.random()*4)*d,c:cols[n%cols.length]})}
+  const B=[];for(let n=0;n<9;n++)B.push({x:W*(.08+.84*Math.random()),y:H+(40+Math.random()*260)*d,s:(22+Math.random()*14)*d,v:(1.6+Math.random()*1.2)*d,ph:Math.random()*6.28,c:cols.filter(c=>c!=='#ffffff')[n%5]});
+  let t=0;(function f(){t++;x.clearRect(0,0,W,H);
+    for(const b of B){b.y-=b.v;const bx=b.x+Math.sin(t/40+b.ph)*14*d;
+      x.strokeStyle='rgba(120,120,120,.7)';x.lineWidth=1.2*d;x.beginPath();x.moveTo(bx,b.y+b.s*1.25);for(let k=1;k<=6;k++)x.lineTo(bx+Math.sin(t/20+k+b.ph)*4*d,b.y+b.s*1.25+k*9*d);x.stroke();
+      x.fillStyle=b.c;x.beginPath();x.ellipse(bx,b.y,b.s*.85,b.s*1.1,0,0,6.29);x.fill();
+      x.beginPath();x.moveTo(bx,b.y+b.s*1.05);x.lineTo(bx-5*d,b.y+b.s*1.3);x.lineTo(bx+5*d,b.y+b.s*1.3);x.fill();
+      x.fillStyle='rgba(255,255,255,.35)';x.beginPath();x.ellipse(bx-b.s*.35,b.y-b.s*.45,b.s*.18,b.s*.3,-.5,0,6.29);x.fill()}
+    for(const p of P){p.vy+=.09*d;p.vx*=.992;p.vy*=.992;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.w/2,-p.h/2,p.w,p.h);x.restore()}
+    if(t<520)requestAnimationFrame(f);else cv.remove()})();
+}
+$('row').addEventListener('click',ev=>{const a=ev.target.closest('.a');if(a){const i=+a.dataset.a,j=+a.dataset.b;upto=j<upto?i:j+1;mark();return}
+  const k=ev.target.closest('.tick');if(!k)return;const[a0,a1]=cInfo[+k.closest('.st').dataset.c];upto=upto>=a1?a0:a1;mark()});
+$('reset').addEventListener('click',()=>{upto=0;mark()});
+$('menu').addEventListener('click',()=>{const h=$('pals').hidden=!$('pals').hidden;$('menu').setAttribute('aria-expanded',!h)});
+$('pals').addEventListener('click',ev=>{const b=ev.target.closest('.pal');if(!b)return;pal=b.dataset.p;setPal();save()});
+const change=()=>{upto=0;save();render()};
+$('have').addEventListener('input',change);$('need').addEventListener('input',change);
+$('mRound').addEventListener('click',()=>{mode='round';change()});
+$('mFlat').addEventListener('click',()=>{mode='flat';change()});
+$('mCount').addEventListener('click',()=>{mode='count';change()});
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('instr').dataset.plain||'');$('copy').textContent='Copied'}catch(e){$('copy').textContent='Failed'}setTimeout(()=>$('copy').textContent='Copy',1500)});
+setPal();render();
+}
+</script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
